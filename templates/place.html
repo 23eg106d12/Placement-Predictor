@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Placement Predictor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .nav-tabs button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            margin: 0 5px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-tabs button.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .nav-tabs button:hover {
+            transform: translateY(-2px);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .prediction-results {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+
+        .result-item {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .probability-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .probability-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease-in-out;
+        }
+
+        .probability-fill.high { background: linear-gradient(90deg, #28a745, #20c997); }
+        .probability-fill.medium { background: linear-gradient(90deg, #ffc107, #fd7e14); }
+        .probability-fill.low { background: linear-gradient(90deg, #dc3545, #e83e8c); }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+
+        .stat-icon.blue { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .stat-icon.green { background: linear-gradient(135deg, #56ab2f, #a8e6cf); }
+        .stat-icon.purple { background: linear-gradient(135deg, #8360c3, #2ebf91); }
+        .stat-icon.orange { background: linear-gradient(135deg, #f093fb, #f5576c); }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .chart-title {
+            font-size: 1.4em;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .factors-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .factors-list li {
+            background: #e8f4fd;
+            margin: 8px 0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .confidence-badge.high { background: #d4edda; color: #155724; }
+        .confidence-badge.medium { background: #fff3cd; color: #856404; }
+        .confidence-badge.low { background: #f8d7da; color: #721c24; }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+            color: #666;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        @media (max-width: 768px) {
+            .form-grid, .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎓 Campus Placement Predictor</h1>
+            <p>AI-powered placement prediction based on academic and personal factors</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button class="active" onclick="switchTab('predict')">📊 Predict</button>
+            <button onclick="switchTab('analytics')">📈 Analytics</button>
+        </div>
+
+        <!-- Predict Tab -->
+        <div id="predict" class="tab-content active">
+            <div class="form-grid">
+                <!-- Input Form -->
+                <div class="card">
+                    <h2 style="margin-bottom: 25px; color: #333;">📋 Student Information</h2>
+                    
+                    <div class="form-group">
+                        <label>Gender</label>
+                        <select id="gender">
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>SSC Percentage</label>
+                            <input type="number" id="ssc_p" placeholder="85" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>SSC Board</label>
+                            <select id="ssc_b">
+                                <option value="Central">Central</option>
+                                <option value="Others">Others</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>HSC Percentage</label>
+                            <input type="number" id="hsc_p" placeholder="78" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>HSC Board</label>
+                            <select id="hsc_b">
+                                <option value="Central">Central</option>
+                                <option value="Others">Others</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>HSC Stream</label>
+                        <select id="hsc_s">
+                            <option value="Science">Science</option>
+                            <option value="Commerce">Commerce</option>
+                            <option value="Arts">Arts</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Degree Type</label>
+                            <select id="degree_t">
+                                <option value="Sci&Tech">Science & Technology</option>
+                                <option value="Comm&Mgmt">Commerce & Management</option>
+                                <option value="Others">Others</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Degree Percentage</label>
+                            <input type="number" id="degree_p" placeholder="72" min="0" max="100">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Work Experience</label>
+                        <select id="workex">
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Employability Test %</label>
+                            <input type="number" id="etest_p" placeholder="85" min="0" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label>Specialization</label>
+                            <select id="specialisation">
+                                <option value="Mkt&Fin">Marketing & Finance</option>
+                                <option value="Mkt&HR">Marketing & HR</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>MBA Percentage</label>
+                        <input type="number" id="mba_p" placeholder="65" min="0" max="100">
+                    </div>
+
+                    <button class="predict-btn" onclick="predictPlacement()">
+                        🔮 Predict My Placement
+                    </button>
+                </div>
+
+                <!-- Results -->
+                <div class="card">
+                    <h2 style="margin-bottom: 25px; color: #333;">🎯 Prediction Results</h2>
+                    <div id="results-container">
+                        <div class="empty-state">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                            </svg>
+                            <p>Fill in your details and click "Predict My Placement" to see your results</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div id="analytics" class="tab-content">
+            <!-- Key Metrics -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">👥</div>
+                    <div class="stat-value">68.4%</div>
+                    <div class="stat-label">Placement Rate</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">💰</div>
+                    <div class="stat-value">₹2.88L</div>
+                    <div class="stat-label">Average Salary</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple">📈</div>
+                    <div class="stat-value">₹9.4L</div>
+                    <div class="stat-label">Highest Salary</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange">📚</div>
+                    <div class="stat-value">215</div>
+                    <div class="stat-label">Total Students</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">📊 Placement Distribution</div>
+                    <canvas id="placementChart" width="300" height="300"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-title">💼 Salary Distribution</div>
+                    <canvas id="salaryChart" width="300" height="300"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container" style="margin-bottom: 30px;">
+                <div class="chart-title">🔑 Key Success Factors</div>
+                <canvas id="factorsChart" width="800" height="400"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        function switchTab(tabName) {
+            // Hide all tab contents
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Update button states
+            const buttons = document.querySelectorAll('.nav-tabs button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Initialize charts when analytics tab is opened
+            if (tabName === 'analytics') {
+                setTimeout(initializeCharts, 100);
+            }
+        }
+
+        // Prediction algorithm
+        function predictPlacement() {
+           /* const formData = {
+                gender: document.getElementById('gender').value,
+                ssc_p: parseFloat(document.getElementById('ssc_p').value) || 0,
+                ssc_b: document.getElementById('ssc_b').value,
+                hsc_p: parseFloat(document.getElementById('hsc_p').value) || 0,
+                hsc_b: document.getElementById('hsc_b').value,
+                hsc_s: document.getElementById('hsc_s').value,
+                degree_t: document.getElementById('degree_t').value,
+                degree_p: parseFloat(document.getElementById('degree_p').value) || 0,
+                workex: document.getElementById('workex').value,
+                etest_p: parseFloat(document.getElementById('etest_p').value) || 0,
+                specialisation: document.getElementById('specialisation').value,
+                mba_p: parseFloat(document.getElementById('mba_p').value) || 0*/
+
+    const formData = {
+        gender: document.getElementById('gender').value,
+        ssc_p: parseFloat(document.getElementById('ssc_p').value),
+        ssc_b: document.getElementById('ssc_b').value,
+        hsc_p: parseFloat(document.getElementById('hsc_p').value),
+        hsc_b: document.getElementById('hsc_b').value,
+        hsc_s: document.getElementById('hsc_s').value,
+        degree_t: document.getElementById('degree_t').value,
+        degree_p: parseFloat(document.getElementById('degree_p').value),
+        workex: document.getElementById('workex').value,
+        etest_p: parseFloat(document.getElementById('etest_p').value),
+        specialisation: document.getElementById('specialisation').value,
+        mba_p: parseFloat(document.getElementById('mba_p').value)
+    };
+
+    fetch("http://127.0.0.1:5000/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+    })
+    .then(res => res.json())
+    .then(prediction => {
+        displayResults(prediction);
+    })
+    .catch(err => {
+        alert("❌ Server not running. Start Flask.");
+        console.error(err);
+    });
+}
+
+            // Validation
+            if (!formData.ssc_p || !formData.hsc_p || !formData.degree_p || !formData.etest_p || !formData.mba_p) {
+                alert('Please fill in all percentage fields');
+                return;
+            }
+
+            let score = 0;
+            let factors = [];
+
+            // MBA percentage (30% weight)
+            if (formData.mba_p > 70) {
+                score += 30;
+                factors.push('Excellent MBA performance (>70%)');
+            } else if (formData.mba_p > 60) {
+                score += 20;
+                factors.push('Good MBA performance (60-70%)');
+            } else if (formData.mba_p > 50) {
+                score += 10;
+                factors.push('Average MBA performance (50-60%)');
+            } else {
+                factors.push('MBA performance needs improvement (<50%)');
+            }
+
+            // Work experience (25% weight)
+            if (formData.workex === 'Yes') {
+                score += 25;
+                factors.push('Has prior work experience');
+            } else {
+                factors.push('No work experience (consider internships)');
+            }
+
+            // Employability test score (20% weight)
+            if (formData.etest_p > 80) {
+                score += 20;
+                factors.push('High employability test score (>80%)');
+            } else if (formData.etest_p > 70) {
+                score += 15;
+                factors.push('Good employability test score (70-80%)');
+            } else if (formData.etest_p > 60) {
+                score += 10;
+                factors.push('Average employability test score (60-70%)');
+            } else {
+                factors.push('Employability test score needs improvement');
+            }
+
+            // Degree percentage (15% weight)
+            if (formData.degree_p > 75) {
+                score += 15;
+                factors.push('Excellent degree performance (>75%)');
+            } else if (formData.degree_p > 65) {
+                score += 10;
+                factors.push('Good degree performance (65-75%)');
+            } else {
+                factors.push('Degree performance could be better');
+            }
+
+            // HSC percentage (10% weight)
+            if (formData.hsc_p > 80) {
+                score += 10;
+                factors.push('Strong HSC performance (>80%)');
+            } else if (formData.hsc_p > 70) {
+                score += 5;
+                factors.push('Good HSC performance (70-80%)');
+            }
+
+            // Additional factors
+            if (formData.specialisation === 'Mkt&Fin') {
+                score += 3;
+                factors.push('Finance specialization advantage');
+            }
+
+            if (formData.degree_t === 'Sci&Tech' && formData.hsc_s === 'Science') {
+                score += 2;
+                factors.push('Consistent technical background');
+            }
+
+            // Calculate final metrics
+            const probability = Math.min(score, 95);
+            const confidence = probability > 75 ? 'high' : probability > 50 ? 'medium' : 'low';
+            const status = probability > 60 ? 'Likely to be Placed' : 'Placement Uncertain';
+            const expectedSalary = probability > 70 ? 
+                Math.round(250000 + (probability - 70) * 4000) : 
+                Math.round(180000 + probability * 1200);
+
+            displayResults({
+                probability,
+                status,
+                expectedSalary,
+                factors,
+                confidence
+            });
+        
+
+        // Display prediction results
+        function displayResults(prediction) {
+            const container = document.getElementById('results-container');
+            
+            container.innerHTML = `
+                <div class="prediction-results">
+                    <div class="result-item">
+                        <div style="display: flex; justify-content: between; align-items: center; margin-bottom: 15px;">
+                            <h3 style="color: #333;">Placement Probability</h3>
+                            <span class="confidence-badge ${prediction.confidence}">${prediction.confidence} Confidence</span>
+                        </div>
+                        <div class="probability-bar">
+                            <div class="probability-fill ${prediction.confidence}" 
+                                 style="width: ${prediction.probability}%; transition: width 2s ease-in-out;"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+                            <span style="font-size: 24px; font-weight: bold; color: #333;">${prediction.probability}%</span>
+                            <span style="color: #666;">${prediction.status}</span>
+                        </div>
+                    </div>
+
+                    <div class="result-item">
+                        <h3 style="color: #333; margin-bottom: 10px;">💰 Expected Salary Range</h3>
+                        <div style="font-size: 20px; font-weight: bold; color: #28a745;">
+                            ₹${prediction.expectedSalary.toLocaleString()} - ₹${(prediction.expectedSalary * 1.3).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+                        </div>
+                        <div style="color: #666; font-size: 14px;">Per annum (estimated range)</div>
+                    </div>
+
+                    <div class="result-item">
+                        <h3 style="color: #333; margin-bottom: 15px;">🎯 Analysis & Recommendations</h3>
+                        <ul class="factors-list">
+                            ${prediction.factors.map(factor => `<li>${factor}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // Placement Distribution Chart
+            const placementCtx = document.getElementById('placementChart');
+            if (placementCtx && !placementCtx.chartInstance) {
+                placementCtx.chartInstance = new Chart(placementCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Placed', 'Not Placed'],
+                        datasets: [{
+                            data: [147, 68],
+                            backgroundColor: ['#28a745', '#dc3545'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Salary Distribution Chart
+            const salaryCtx = document.getElementById('salaryChart');
+            if (salaryCtx && !salaryCtx.chartInstance) {
+                salaryCtx.chartInstance = new Chart(salaryCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['2-3L', '3-4L', '4-5L', '5L+'],
+                        datasets: [{
+                            label: 'Number of Students',
+                            data: [89, 34, 15, 9],
+                            backgroundColor: '#667eea',
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Success Factors Chart
+            const factorsCtx = document.getElementById('factorsChart');
+            if (factorsCtx && !factorsCtx.chartInstance) {
+                factorsCtx.chartInstance = new Chart(factorsCtx, {
+                    type: 'horizontalBar',
+                    data: {
+                        labels: ['MBA %', 'Work Experience', 'Employability Test', 'Degree %', 'HSC %'],
+                        datasets: [{
+                            label: 'Impact on Placement (%)',
+                            data: [85, 78, 72, 65, 45],
+                            backgroundColor: [
+                                '#667eea',
+                                '#764ba2',
+                                '#f093fb',
+                                '#f5576c',
+                                '#4ecdc4'
+                            ],
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Add some sample data loading and form validation
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add input validation
+            const percentageInputs = document.querySelectorAll('input[type="number"]');
+            percentageInputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    if (this.value > 100) this.value = 100;
+                    if (this.value < 0) this.value = 0;
+                });
+            });
+
+            // Add some helpful tooltips or sample data
+            console.log('Campus Placement Predictor loaded successfully!');
+        });
+    </script>
+</body>
+</html>
