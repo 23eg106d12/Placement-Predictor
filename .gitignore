@@ -1,6 +1,9 @@
+git rm -r --cached venv
+venv/
 __pycache__/
+*.pyc
 *.pkl
 *.csv
 *.ipynb
-.DS_Store
 .env
+.DS_Store
